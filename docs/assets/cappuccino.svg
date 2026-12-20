@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 320" role="img" aria-label="A cappuccino with latte art and rising steam">
+  <style>
+    .steam { fill: none; stroke: #c9b49e; stroke-width: 7; stroke-linecap: round; opacity: 0; animation: rise 3.6s ease-in-out infinite; }
+    .s2 { animation-delay: 1.2s; } .s3 { animation-delay: 2.4s; }
+    @keyframes rise {
+      0%   { opacity: 0;   transform: translateY(18px); }
+      30%  { opacity: .75; }
+      100% { opacity: 0;   transform: translateY(-26px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .steam { animation: none; opacity: .55; } }
+  </style>
+  <defs>
+    <linearGradient id="cup" x1="0" x2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".65" stop-color="#f6f1eb"/>
+      <stop offset="1" stop-color="#e6dcd0"/>
+    </linearGradient>
+    <radialGradient id="crema" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#d9a873"/>
+      <stop offset=".55" stop-color="#b87a45"/>
+      <stop offset="1" stop-color="#8a5630"/>
+    </radialGradient>
+    <linearGradient id="saucer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e9e0d5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- steam -->
+  <path class="steam s1" d="M140 108 C126 92 154 80 140 62 C128 47 150 36 142 22"/>
+  <path class="steam s2" d="M172 110 C158 92 186 80 172 62 C160 47 182 36 174 22"/>
+  <path class="steam s3" d="M204 108 C190 92 218 80 204 62 C192 47 214 36 206 22"/>
+
+  <!-- shadow + saucer -->
+  <ellipse cx="172" cy="286" rx="138" ry="20" fill="#000" opacity=".06"/>
+  <ellipse cx="172" cy="270" rx="140" ry="32" fill="url(#saucer)" stroke="#e2d6c8" stroke-width="2"/>
+  <ellipse cx="172" cy="266" rx="86" ry="16" fill="#efe6db"/>
+
+  <!-- handle -->
+  <path d="M262 160 C318 152 318 232 250 226" fill="none" stroke="#e2d6c8" stroke-width="22" stroke-linecap="round"/>
+  <path d="M262 160 C312 154 310 226 250 222" fill="none" stroke="#fbf8f4" stroke-width="13" stroke-linecap="round"/>
+
+  <!-- cup body -->
+  <path d="M78 138 H266 C266 214 232 262 172 262 C112 262 78 214 78 138 Z" fill="url(#cup)" stroke="#e2d6c8" stroke-width="2"/>
+  <path d="M96 170 C102 214 126 242 156 250" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+
+  <!-- rim + crema -->
+  <ellipse cx="172" cy="138" rx="94" ry="24" fill="#fbf8f4" stroke="#e2d6c8" stroke-width="2"/>
+  <ellipse cx="172" cy="140" rx="82" ry="18" fill="url(#crema)"/>
+
+  <!-- latte art: a layered heart (rosetta style) -->
+  <path d="M172 152 C150 146 140 136 146 130 C151 125 160 126 166 132 C168 128 171 125 172 125 C173 125 176 128 178 132 C184 126 193 125 198 130 C204 136 194 146 172 152 Z" fill="#fbf1e2"/>
+  <path d="M172 146 C158 142 152 136 156 132 C160 129 166 131 172 136 C178 131 184 129 188 132 C192 136 186 142 172 146 Z" fill="#c98c55" opacity=".55"/>
+  <path d="M172 143 C163 140 160 137 162 135 C165 133 169 135 172 138 C175 135 179 133 182 135 C184 137 181 140 172 143 Z" fill="#fbf1e2"/>
+  <path d="M172 124 V152" stroke="#c98c55" stroke-width="1.6" opacity=".6"/>
+
+  <!-- coffee beans -->
+  <g transform="translate(40 252) rotate(-30)">
+    <ellipse rx="13" ry="9" fill="#6b3f22"/>
+    <path d="M-10 0 C-4 -4 4 4 10 0" stroke="#3e2312" stroke-width="2" fill="none"/>
+  </g>
+  <g transform="translate(300 290) rotate(20)">
+    <ellipse rx="12" ry="8" fill="#7a4828"/>
+    <path d="M-9 0 C-3 -4 3 4 9 0" stroke="#3e2312" stroke-width="2" fill="none"/>
+  </g>
+  <g transform="translate(66 296) rotate(15)">
+    <ellipse rx="10" ry="7" fill="#5e361d"/>
+    <path d="M-8 0 C-3 -3 3 3 8 0" stroke="#3e2312" stroke-width="1.8" fill="none"/>
+  </g>
+</svg>

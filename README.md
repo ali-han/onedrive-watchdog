@@ -102,6 +102,14 @@ docs/       the GitHub Pages website (plain HTML/CSS/JS, no build step)
 
 Bug reports, test results on new macOS/Windows versions, translations of the website and new features (Linux, Dropbox, Google Drive…) are all welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Support
+
+If OneDrive Watchdog saved your files (or your afternoon), you can fuel the next fix:
+
+<a href="https://buymeacoffee.com/alihan"><img src="docs/assets/cappuccino.svg" width="120" alt="A cappuccino"></a>
+
+**[☕ Buy me a coffee](https://buymeacoffee.com/alihan)**
+
 ## Author
 
 Made by **Ali Han** · [github.com/ali-han](https://github.com/ali-han). Questions or ideas? [Open an issue](https://github.com/ali-han/onedrive-watchdog/issues/new/choose).
