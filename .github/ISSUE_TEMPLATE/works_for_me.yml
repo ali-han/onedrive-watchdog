@@ -1,0 +1,15 @@
+name: It works for me / my setup
+description: Share that it works (or how often OneDrive quits) on your setup. Helps others trust it.
+labels: [report]
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: OS and OneDrive versions
+      placeholder: "Windows 11 24H2 / OneDrive 25.200"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: How often does OneDrive quit, and did you find a trigger?

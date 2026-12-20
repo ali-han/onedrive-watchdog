@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check
+        run: for f in macos/*.sh; do zsh -n "$f"; done
+      - name: Install, verify, uninstall
+        run: |
+          zsh macos/install.sh
+          plutil -lint ~/Library/LaunchAgents/com.local.onedrive-watchdog.plist
+          launchctl list | grep com.local.onedrive-watchdog
+          zsh "$HOME/Library/Application Support/OneDriveWatchdog/watchdog.sh"
+          zsh macos/uninstall.sh
+          ! launchctl list | grep com.local.onedrive-watchdog
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell   # Windows PowerShell 5.1, the version end users have
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse all scripts
+        run: |
+          $bad = 0
+          Get-ChildItem windows\*.ps1 | ForEach-Object {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $bad++; $errors | ForEach-Object { Write-Host "$($_.Extent.File):$($_.Extent.StartLineNumber) $($_.Message)" } }
+            if (Select-String -Path $_.FullName -Pattern '[^\x00-\x7F]') { $bad++; Write-Host "$($_.Name): non-ASCII characters" }
+          }
+          if ($bad) { exit 1 }
+      - name: PSScriptAnalyzer (errors only)
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          $r = Invoke-ScriptAnalyzer -Path windows -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+      - name: Install, verify, uninstall
+        run: |
+          .\windows\install.ps1
+          Start-Sleep -Seconds 10
+          $dir = Join-Path $env:LOCALAPPDATA 'OneDriveWatchdog'
+          if (-not (Test-Path "$dir\watchdog.ps1")) { throw 'watchdog.ps1 not installed' }
+          $task = Get-ScheduledTask -TaskName 'OneDrive Watchdog' -ErrorAction SilentlyContinue
+          $run  = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'OneDrive Watchdog' -ErrorAction SilentlyContinue
+          if (-not $task -and -not $run) { throw 'no autostart entry' }
+          Write-Host "Task: $([bool]$task)  Run key: $([bool]$run)"
+          $proc = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -like '*OneDriveWatchdog\watchdog.ps1*' }
+          Write-Host "Watchdog process running: $([bool]$proc)"
+          if (Test-Path "$dir\watchdog.log") { Get-Content "$dir\watchdog.log" }
+          .\windows\uninstall.ps1
+          if (Get-ScheduledTask -TaskName 'OneDrive Watchdog' -ErrorAction SilentlyContinue) { throw 'task not removed' }
+          if (Test-Path "$dir\watchdog.ps1") { throw 'script not removed' }
+
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JSON-LD and local links
+        run: |
+          python3 - <<'EOF'
+          import json, re, os, html.parser
+          src = open('docs/index.html', encoding='utf-8').read()
+          for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', src, re.S):
+              json.loads(block)
+          for ref in re.findall(r'(?:href|src)="(assets/[^"#?]+)', src):
+              assert os.path.exists(os.path.join('docs', ref)), ref
+          print('ok')
+          EOF
