@@ -60,6 +60,8 @@
           "acceptedAnswer": { "@type": "Answer", "text": "Press Win+R and run %localappdata%\\Microsoft\\OneDrive\\onedrive.exe /reset. If Windows cannot find it, use C:\\Program Files\\Microsoft OneDrive\\onedrive.exe /reset or the Program Files (x86) path. Microsoft says no files are lost, but a full re-sync follows." } },
         { "@type": "Question", "name": "How do I reset OneDrive on a Mac?",
           "acceptedAnswer": { "@type": "Answer", "text": "Quit OneDrive, open Applications, Control-click OneDrive, choose Show Package Contents, open Contents > Resources and double-click ResetOneDriveAppStandalone.command (or ResetOneDriveApp.command for the App Store version)." } },
+        { "@type": "Question", "name": "How do I uninstall OneDrive Watchdog?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Mac: in Terminal run curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/uninstall.sh | zsh. Windows: in PowerShell run powershell -ExecutionPolicy Bypass -c \"irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/uninstall.ps1 | iex\", or double-click windows\\uninstall.cmd from the downloaded ZIP. Only the watchdog is removed; OneDrive and your files are not touched." } },
         { "@type": "Question", "name": "How can I make OneDrive restart automatically when it quits?",
           "acceptedAnswer": { "@type": "Answer", "text": "Install OneDrive Watchdog, a free open-source script. On macOS it runs as a launchd agent, on Windows as a per-user scheduled task. Every 60 seconds it checks whether OneDrive is running and reopens it in the background if not." } },
         { "@type": "Question", "name": "Does OneDrive Watchdog need administrator rights or access to my files?",
@@ -399,7 +401,7 @@
               <button type="button" class="btn btn-ghost" id="shareBtn">Share with a friend</button>
               <button type="button" class="btn btn-link" id="celebrateAgain">Fireworks again</button>
             </div>
-            <p class="small">Uninstall any time:
+            <p class="small"><a href="#uninstall">Uninstall</a> any time:
               <span data-os="mac"><code>curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/uninstall.sh | zsh</code></span>
               <span data-os="win"><code>powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/uninstall.ps1 | iex"</code></span>
             </p>
@@ -470,6 +472,24 @@
     <details><summary>Is the watchdog safe? What does it access?</summary><p>It only asks the operating system whether a process named OneDrive is running and, if not, starts the OneDrive app. It does not read your files, does not need your password and does not send anything anywhere. The whole tool is about 100 lines of readable script.</p></details>
     <details><summary>Does it need administrator rights?</summary><p>No. It installs for your user account only.</p></details>
     <details><summary>Does it use battery or CPU?</summary><p>No measurable amount: one process check per minute.</p></details>
+    <details id="uninstall"><summary>How do I uninstall OneDrive Watchdog?</summary>
+      <p>One command removes it completely. Only the watchdog is removed: OneDrive itself and your files are not touched, and OneDrive keeps running.</p>
+      <div class="grid-2" style="margin-bottom:18px">
+        <div>
+          <h3>🍎 macOS</h3>
+          <p>Open Terminal (<code>⌘</code> + <code>Space</code>, type <em>Terminal</em>) and paste:</p>
+          <div class="cmd"><pre>curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/uninstall.sh | zsh</pre><button type="button" class="copy">Copy</button></div>
+          <p class="small">Removes the LaunchAgent <code>~/Library/LaunchAgents/com.local.onedrive-watchdog.plist</code>, the folder <code>~/Library/Application Support/OneDriveWatchdog</code> and the pause file. The log <code>~/Library/Logs/OneDriveWatchdog.log</code> is kept; delete it by hand if you like.</p>
+        </div>
+        <div>
+          <h3>🪟 Windows</h3>
+          <p>Open PowerShell (Start → type <em>PowerShell</em>) and paste:</p>
+          <div class="cmd"><pre>powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/uninstall.ps1 | iex"</pre><button type="button" class="copy">Copy</button></div>
+          <p class="small">Or double-click <code>windows\uninstall.cmd</code> in the downloaded ZIP. Removes the scheduled task “OneDrive Watchdog” (or its startup entry), stops the running watchdog and deletes its script and pause file. The log in <code>%LOCALAPPDATA%\OneDriveWatchdog</code> is kept.</p>
+        </div>
+      </div>
+      <p class="small">Prefer to do it by hand? Mac: <code>launchctl bootout gui/$(id -u)/com.local.onedrive-watchdog</code>, then delete the files above. Windows: Task Scheduler → Task Scheduler Library → right-click “OneDrive Watchdog” → Delete, then sign out and back in.</p>
+    </details>
     <details><summary>What if I want OneDrive closed on purpose?</summary><p>Create the pause file (<code>~/.onedrive-watchdog-pause</code> on Mac, <code>%USERPROFILE%\.onedrive-watchdog-pause</code> on Windows). Delete it to resume.</p></details>
     <details><summary>Does it work with OneDrive for Business / work or school accounts?</summary><p>Yes. Personal and business accounts run in the same OneDrive app, and that app is what the watchdog keeps running.</p></details>
     <details><summary>Will it fix OneDrive when it is open but stuck?</summary><p>No. The watchdog only catches OneDrive quitting. For a stuck client, use the reset commands above.</p></details>
@@ -520,6 +540,7 @@
       <h4>Project</h4>
       <ul>
         <li><a href="https://github.com/ali-han/onedrive-watchdog">Source code</a></li>
+        <li><a href="#uninstall">How to uninstall</a></li>
         <li><a href="https://github.com/ali-han/onedrive-watchdog/issues">Issues</a></li>
         <li><a href="https://github.com/ali-han/onedrive-watchdog/blob/main/CONTRIBUTING.md">Contributing</a></li>
         <li><a href="https://github.com/ali-han/onedrive-watchdog/blob/main/LICENSE">MIT License</a></li>

@@ -106,6 +106,14 @@
   render();
   label.textContent = 'Your fix: 0% done';
 
+  // Open the matching FAQ entry when linked directly (e.g. #uninstall).
+  const openFromHash = () => {
+    const el = location.hash && document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView({ block: 'start' }); }
+  };
+  addEventListener('hashchange', openFromHash);
+  openFromHash();
+
   /* ------------------------------------------------------------------ */
   /* Copy buttons                                                        */
   /* ------------------------------------------------------------------ */

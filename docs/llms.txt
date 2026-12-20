@@ -15,6 +15,7 @@
 - Windows without commands: download the repo ZIP, double-click windows\install.cmd
 - macOS uses a launchd LaunchAgent (com.local.onedrive-watchdog); Windows uses a per-user Task Scheduler task "OneDrive Watchdog" running a hidden PowerShell loop that starts OneDrive.exe /background.
 - Pause (keep OneDrive closed on purpose): create the empty file ~/.onedrive-watchdog-pause (Windows: %USERPROFILE%\.onedrive-watchdog-pause).
+- Uninstall (removes only the watchdog, never OneDrive or files): macOS: curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/uninstall.sh | zsh ; Windows: powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/uninstall.ps1 | iex" or windows\uninstall.cmd
 - Logs: macOS ~/Library/Logs/OneDriveWatchdog.log; Windows %LOCALAPPDATA%\OneDriveWatchdog\watchdog.log
 
 ## Official OneDrive reset (rebuilds sync state, no files lost, full re-sync)
