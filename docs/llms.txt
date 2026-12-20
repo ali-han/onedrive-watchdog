@@ -1,0 +1,27 @@
+# OneDrive Watchdog
+
+> Free, open-source (MIT) fix for a common problem: the Microsoft OneDrive sync client quits by itself on macOS and Windows without an error, its icon disappears, and syncing silently stops because nothing restarts it. OneDrive Watchdog checks every 60 seconds and reopens OneDrive in the background. Independent project, not affiliated with Microsoft.
+
+## Problem
+- Symptoms: OneDrive closes several times a day with no error or crash dialog; the cloud icon disappears from the Mac menu bar or Windows notification area; files stop syncing unnoticed.
+- Seen on Apple Silicon Macs (macOS Ventura, Sonoma, Tahoe 26.x; App Store and standalone builds) and Windows 10/11.
+- Typical moments: large syncs, moving files between folders (Windows), Mac sleep, after updates.
+- No official root cause. Reported triggers: damaged local sync state, a specific problem file/folder, two OneDrive apps installed on Mac, Intel build on Apple Silicon, security software, low disk space, invalid file names, Windows policy DisableFileSyncNGSC.
+- Key point: OneDrive only starts at login; macOS and Windows do not relaunch it after it exits.
+
+## Install (no admin rights)
+- macOS (Terminal): curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/install.sh | zsh
+- Windows (PowerShell): powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/install.ps1 | iex"
+- Windows without commands: download the repo ZIP, double-click windows\install.cmd
+- macOS uses a launchd LaunchAgent (com.local.onedrive-watchdog); Windows uses a per-user Task Scheduler task "OneDrive Watchdog" running a hidden PowerShell loop that starts OneDrive.exe /background.
+- Pause (keep OneDrive closed on purpose): create the empty file ~/.onedrive-watchdog-pause (Windows: %USERPROFILE%\.onedrive-watchdog-pause).
+- Logs: macOS ~/Library/Logs/OneDriveWatchdog.log; Windows %LOCALAPPDATA%\OneDriveWatchdog\watchdog.log
+
+## Official OneDrive reset (rebuilds sync state, no files lost, full re-sync)
+- Windows: Win+R → %localappdata%\Microsoft\OneDrive\onedrive.exe /reset (or "C:\Program Files\Microsoft OneDrive\onedrive.exe" /reset, or the Program Files (x86) path)
+- macOS: quit OneDrive → Applications → OneDrive → Show Package Contents → Contents/Resources → ResetOneDriveAppStandalone.command (standalone) or ResetOneDriveApp.command (App Store)
+
+## Links
+- Page: https://ali-han.github.io/onedrive-watchdog/
+- Source: https://github.com/ali-han/onedrive-watchdog
+- Microsoft reset article: https://support.microsoft.com/en-us/office/reset-onedrive-34701e00-bf7b-42db-b960-84905399050c

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneDrive keeps quitting and stops syncing? Why it happens and a free auto-restart fix (Mac &amp; Windows)</title>
+<meta name="description" content="OneDrive closes by itself without an error, the cloud icon disappears and sync silently stops. What users report, why nothing restarts it, the official reset commands for Mac and Windows, and a free open-source watchdog that reopens OneDrive automatically.">
+<meta name="keywords" content="OneDrive keeps closing, OneDrive quits unexpectedly, OneDrive not syncing, OneDrive closes by itself, OneDrive icon disappeared, OneDrive reset, onedrive.exe /reset, ResetOneDriveAppStandalone.command, OneDrive Mac, OneDrive Windows 11, auto restart OneDrive">
+<link rel="canonical" href="https://ali-han.github.io/onedrive-watchdog/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OneDrive keeps quitting and stops syncing? A free auto-restart fix for Mac & Windows">
+<meta property="og:description" content="Why OneDrive silently quits, how to reset it, and a tiny open-source watchdog that reopens it within a minute.">
+<meta property="og:url" content="https://ali-han.github.io/onedrive-watchdog/">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "OneDrive Watchdog",
+  "description": "A tiny open-source background script that checks every 60 seconds whether the OneDrive sync client is running and reopens it silently if it has quit.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS, Windows 10, Windows 11",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://ali-han.github.io/onedrive-watchdog/",
+  "codeRepository": "https://github.com/ali-han/onedrive-watchdog",
+  "author": { "@type": "Person", "name": "Ali Han" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why does OneDrive keep closing by itself?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Microsoft has not published a single cause. Users report OneDrive quitting silently during heavy syncs, when moving files, after the Mac sleeps, or because of a damaged local sync database or a specific problem file. The common factor is that once it exits, nothing restarts it, so sync stops until you notice." }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I reset OneDrive on Windows?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Press Win+R and run %localappdata%\\Microsoft\\OneDrive\\onedrive.exe /reset. If Windows cannot find it, try C:\\Program Files\\Microsoft OneDrive\\onedrive.exe /reset or C:\\Program Files (x86)\\Microsoft OneDrive\\onedrive.exe /reset. Then start OneDrive from the Start menu. Microsoft says a reset does not delete your files, but it does trigger a full re-sync." }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I reset OneDrive on a Mac?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Quit OneDrive, open Applications, Control-click OneDrive, choose Show Package Contents, open Contents > Resources and double-click ResetOneDriveAppStandalone.command (or ResetOneDriveApp.command for the App Store version)." }
+    },
+    {
+      "@type": "Question",
+      "name": "How can I make OneDrive restart automatically when it quits?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Install OneDrive Watchdog, a free open-source script. On macOS it runs as a launchd agent, on Windows as a per-user Task Scheduler task. Every 60 seconds it checks whether OneDrive is running and reopens it in the background if it is not." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does OneDrive Watchdog need administrator rights or access to my files?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. It installs for the current user only, never reads or changes your files and never contacts the internet after installation. It only checks whether the OneDrive process is running and starts it if needed." }
+    }
+  ]
+}
+</script>
+
+<style>
+  :root {
+    --bg: #fbfbfd; --fg: #1d1d1f; --muted: #5f6368; --card: #ffffff; --line: #e3e5e8;
+    --accent: #0f6cbd; --accent-soft: #e8f1fb; --code-bg: #f3f4f6; --warn: #8a5a00; --warn-bg: #fff6e0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111316; --fg: #e8eaed; --muted: #a0a6ad; --card: #1a1d21; --line: #2c3036;
+      --accent: #4ea1f3; --accent-soft: #16283b; --code-bg: #22262b; --warn: #f0c060; --warn-bg: #2b2414;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 0 22px 80px; }
+  header.hero { padding: 64px 0 28px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 10px 0 16px; letter-spacing: -.02em; }
+  h2 { font-size: 26px; margin: 56px 0 12px; letter-spacing: -.01em; }
+  h3 { font-size: 19px; margin: 28px 0 8px; }
+  p, li { color: var(--fg); }
+  .lead { font-size: 19px; color: var(--muted); }
+  a { color: var(--accent); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+  nav.toc a {
+    text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin: 18px 0; }
+  .tldr { border-left: 4px solid var(--accent); }
+  .note { background: var(--warn-bg); border-color: transparent; color: var(--fg); }
+  .note strong { color: var(--warn); }
+  code { font: 14.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 2px 6px; border-radius: 6px; word-break: break-word; }
+  .cmd { position: relative; margin: 10px 0 14px; }
+  .cmd pre {
+    margin: 0; padding: 14px 92px 14px 16px; background: var(--code-bg); border-radius: 10px; overflow-x: auto;
+    font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all;
+  }
+  .cmd button {
+    position: absolute; top: 8px; right: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg);
+    border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer;
+  }
+  .tabs { display: flex; gap: 6px; margin: 18px 0 0; }
+  .tabs button {
+    font: inherit; font-size: 15px; font-weight: 600; padding: 8px 18px; border-radius: 10px 10px 0 0; cursor: pointer;
+    border: 1px solid var(--line); border-bottom: none; background: transparent; color: var(--muted);
+  }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--fg); }
+  .tabpanel { margin-top: 0; border-top-left-radius: 0; }
+  .tabpanel[hidden] { display: none; }
+  ol.steps { padding-left: 22px; }
+  ol.steps li { margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .sources li { font-size: 15px; }
+  footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); margin-top: 64px; padding-top: 20px; }
+  .btn {
+    display: inline-block; text-decoration: none; background: var(--accent); color: #fff; font-weight: 600;
+    padding: 11px 20px; border-radius: 10px; margin: 6px 8px 0 0;
+  }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div class="eyebrow">OneDrive · macOS &amp; Windows · Free &amp; open source</div>
+  <h1>OneDrive quits by itself and silently stops syncing</h1>
+  <p class="lead">No error, no crash dialog: the cloud icon is simply gone, and you find out days later that your files never synced. This page explains what is going on, how to reset OneDrive, and gives you a free tool that reopens OneDrive automatically within a minute.</p>
+  <a class="btn" href="#install">Install the fix</a>
+  <a class="btn ghost" href="https://github.com/ali-han/onedrive-watchdog">View on GitHub</a>
+  <nav class="toc" aria-label="Contents">
+    <a href="#problem">The problem</a>
+    <a href="#why">Why it happens</a>
+    <a href="#install">Install</a>
+    <a href="#reset">Reset OneDrive</a>
+    <a href="#checks">Other checks</a>
+    <a href="#faq">FAQ</a>
+    <a href="#tr">Türkçe</a>
+  </nav>
+</header>
+
+<div class="card tldr">
+  <strong>In short.</strong> The OneDrive sync client sometimes exits without warning on both Mac and Windows. Microsoft has not identified a single cause, and OneDrive has no built-in supervisor: once it exits, <em>nothing starts it again</em> until you log out or reboot. <strong>OneDrive Watchdog</strong> is a tiny script that checks every 60 seconds and reopens OneDrive in the background if it has quit. If the quits are frequent, also <a href="#reset">reset OneDrive</a> to rebuild its sync database.
+</div>
+
+<section id="problem">
+  <h2>The problem: what people report</h2>
+  <p>The same story repeats across Microsoft Q&amp;A, the Microsoft Tech Community and Apple's forums, for years and across versions:</p>
+  <ul>
+    <li><strong>It stops silently.</strong> OneDrive “keeps closing (several times a day)” with no error message. The cloud icon disappears from the Mac menu bar or the Windows notification area.</li>
+    <li><strong>Sync stops unnoticed.</strong> Because there is no alert, people only find out when a file is missing on another device or the web.</li>
+    <li><strong>It happens on modern hardware and OS versions.</strong> Reports include Apple Silicon Macs on macOS Ventura, Sonoma and Tahoe (26.x), both the App Store and the standalone OneDrive builds, and Windows 10/11.</li>
+    <li><strong>Typical moments:</strong> during large or long syncs, while moving files between folders (Windows), when the Mac goes to sleep or the screen turns off, after an OneDrive update.</li>
+    <li><strong>It does not come back.</strong> OneDrive starts at login, and that is the only time it starts. After a quit it stays closed until you notice.</li>
+  </ul>
+</section>
+
+<section id="why">
+  <h2>Why it happens</h2>
+  <p>There is no official root cause. These are the triggers that users and Microsoft community advisors have connected with the quits; some are confirmed by individual users only:</p>
+  <table>
+    <thead><tr><th>Suspected trigger</th><th>What helped</th></tr></thead>
+    <tbody>
+      <tr><td>Damaged local sync state or settings</td><td><a href="#reset">Reset OneDrive</a>, which rebuilds the sync database</td></tr>
+      <tr><td>A specific file or folder (one user: a folder copied out of a Photos library)</td><td>Removing those files from the synced folder stopped the crashes</td></tr>
+      <tr><td>Leftover “OneDrive (Archive)” folder after a reset (Mac)</td><td>One user: deleting it after a reset, once its contents were confirmed online</td></tr>
+      <tr><td>Two OneDrive apps installed (App Store + standalone, Mac)</td><td>Keep only one; Microsoft advisors recommend the standalone build</td></tr>
+      <tr><td>Intel build on an Apple Silicon Mac</td><td>Install the current Apple Silicon / universal standalone build</td></tr>
+      <tr><td>Antivirus or security software blocking sync activity</td><td>Allow-list OneDrive</td></tr>
+      <tr><td>Low disk space, invalid characters in file names</td><td>Free up space, rename the files</td></tr>
+      <tr><td>Windows: OneDrive never stays running</td><td>Check the Group Policy value <code>DisableFileSyncNGSC</code> and that OneDrive is enabled in Startup apps</td></tr>
+    </tbody>
+  </table>
+  <p>The important part: whatever the trigger, <strong>OneDrive is a normal background app with no watchdog</strong>. macOS and Windows do not relaunch it. That is the gap this project fills. It treats the symptom (OneDrive is closed), so it is worth fixing the cause too if you can find it.</p>
+</section>
+
+<section id="install">
+  <h2>Install OneDrive Watchdog</h2>
+  <p>No administrator rights, no installer package, nothing to configure. It runs for your user account only, never touches your files and does not contact the internet after installation.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" aria-controls="tab-mac" id="t-mac">macOS</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-win" id="t-win">Windows</button>
+  </div>
+
+  <div class="card tabpanel" id="tab-mac" role="tabpanel" aria-labelledby="t-mac">
+    <ol class="steps">
+      <li>Open <strong>Terminal</strong> (press <code>⌘ Space</code>, type <em>Terminal</em>, press Return).</li>
+      <li>Paste this line and press Return:</li>
+    </ol>
+    <div class="cmd"><pre>curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/install.sh | zsh</pre><button type="button">Copy</button></div>
+    <ol class="steps" start="3">
+      <li>Done. You will see “OneDrive Watchdog installed”. If OneDrive ever quits, a notification tells you it was reopened.</li>
+    </ol>
+    <h3>Everyday use</h3>
+    <table>
+      <tr><th>To…</th><th>Run in Terminal</th></tr>
+      <tr><td>Keep OneDrive closed on purpose</td><td><code>touch ~/.onedrive-watchdog-pause</code></td></tr>
+      <tr><td>Resume watching</td><td><code>rm ~/.onedrive-watchdog-pause</code></td></tr>
+      <tr><td>See what happened</td><td><code>cat ~/Library/Logs/OneDriveWatchdog.log</code></td></tr>
+      <tr><td>Uninstall</td><td><code>curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/uninstall.sh | zsh</code></td></tr>
+    </table>
+    <p><small>How it works: a launchd agent (<code>~/Library/LaunchAgents/com.local.onedrive-watchdog.plist</code>) runs a short zsh script at login and every 60 seconds. If <code>pgrep -x OneDrive</code> finds nothing, it runs <code>open -g -j /Applications/OneDrive.app</code> (hidden, not brought to front).</small></p>
+  </div>
+
+  <div class="card tabpanel" id="tab-win" role="tabpanel" aria-labelledby="t-win" hidden>
+    <ol class="steps">
+      <li>Open <strong>PowerShell</strong>: click Start, type <em>PowerShell</em>, press Enter. (No need to run as administrator.)</li>
+      <li>Paste this line and press Enter:</li>
+    </ol>
+    <div class="cmd"><pre>powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/install.ps1 | iex"</pre><button type="button">Copy</button></div>
+    <ol class="steps" start="3">
+      <li>Done. You will see “OneDrive Watchdog installed”. It starts automatically every time you sign in.</li>
+    </ol>
+    <p><strong>Prefer not to paste commands?</strong> <a href="https://github.com/ali-han/onedrive-watchdog/archive/refs/heads/main.zip">Download the ZIP</a>, extract it, open the <code>windows</code> folder and double-click <code>install.cmd</code>. If SmartScreen warns you, choose <em>More info → Run anyway</em>; the scripts are plain text you can read first.</p>
+    <h3>Everyday use</h3>
+    <table>
+      <tr><th>To…</th><th>Do this</th></tr>
+      <tr><td>Keep OneDrive closed on purpose</td><td>Create an empty file named <code>.onedrive-watchdog-pause</code> in your user folder: <code>ni $HOME\.onedrive-watchdog-pause</code></td></tr>
+      <tr><td>Resume watching</td><td><code>del $HOME\.onedrive-watchdog-pause</code></td></tr>
+      <tr><td>See what happened</td><td><code>notepad $env:LOCALAPPDATA\OneDriveWatchdog\watchdog.log</code></td></tr>
+      <tr><td>Uninstall</td><td><code>powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/uninstall.ps1 | iex"</code></td></tr>
+    </table>
+    <p><small>How it works: a per-user Task Scheduler task named “OneDrive Watchdog” starts a hidden PowerShell script at sign-in. Every 60 seconds it checks for <code>OneDrive.exe</code> in your session and, if it is missing, starts it with <code>/background</code>. It stays out of the way while OneDrive is updating itself.</small></p>
+  </div>
+
+  <div class="card note"><strong>Good to know.</strong> The watchdog catches OneDrive <em>quitting</em>. If OneDrive stays open but is stuck (“Processing changes” forever), it cannot see that: use the reset below. And if you quit OneDrive yourself, the watchdog reopens it within a minute unless you create the pause file.</div>
+</section>
+
+<section id="reset">
+  <h2>Reset OneDrive (official fix for frequent quits)</h2>
+  <p>Both platforms ship a reset that rebuilds OneDrive's local sync state. Microsoft says you <strong>will not lose files</strong>, but all sync connections are disconnected and OneDrive performs a full re-sync afterwards; you may need to pick your selectively synced folders again.</p>
+
+  <h3>Windows</h3>
+  <ol class="steps">
+    <li>Press <code>Win + R</code>, paste the line below and press Enter:</li>
+  </ol>
+  <div class="cmd"><pre>%localappdata%\Microsoft\OneDrive\onedrive.exe /reset</pre><button type="button">Copy</button></div>
+  <ol class="steps" start="2">
+    <li>If Windows says it cannot find it, try these instead (one of them will match your install):</li>
+  </ol>
+  <div class="cmd"><pre>"C:\Program Files\Microsoft OneDrive\onedrive.exe" /reset</pre><button type="button">Copy</button></div>
+  <div class="cmd"><pre>"C:\Program Files (x86)\Microsoft OneDrive\onedrive.exe" /reset</pre><button type="button">Copy</button></div>
+  <ol class="steps" start="3">
+    <li>Wait a minute or two, then start OneDrive from the Start menu if it did not reopen.</li>
+  </ol>
+
+  <h3>macOS</h3>
+  <ol class="steps">
+    <li>Quit OneDrive: click the cloud icon → gear (Help &amp; Settings) → <em>Quit OneDrive</em>. With the watchdog installed, first run <code>touch ~/.onedrive-watchdog-pause</code>.</li>
+    <li>In Finder, open <strong>Applications</strong>, Control-click <strong>OneDrive</strong> → <em>Show Package Contents</em> → <em>Contents</em> → <em>Resources</em>.</li>
+    <li>Double-click <code>ResetOneDriveAppStandalone.command</code> (standalone app) or <code>ResetOneDriveApp.command</code> (App Store app).</li>
+    <li>Start OneDrive and sign in. Then <code>rm ~/.onedrive-watchdog-pause</code>.</li>
+  </ol>
+  <p>Or in Terminal:</p>
+  <div class="cmd"><pre>"/Applications/OneDrive.app/Contents/Resources/ResetOneDriveAppStandalone.command"</pre><button type="button">Copy</button></div>
+  <p><small>If neither file exists, your OneDrive is too old: drag it to the Trash and install the latest version from Microsoft.</small></p>
+</section>
+
+<section id="checks">
+  <h2>Other checks worth doing</h2>
+  <ul>
+    <li><strong>One OneDrive only (Mac).</strong> Do not have both the App Store and the standalone OneDrive installed.</li>
+    <li><strong>Right build (Mac).</strong> On Apple Silicon use the current standalone build, not an old Intel one.</li>
+    <li><strong>Starts at login.</strong> Mac: System Settings → General → Login Items. Windows: Task Manager → Startup apps → Microsoft OneDrive = Enabled.</li>
+    <li><strong>Not blocked by policy (Windows).</strong> If OneDrive never stays open on a work PC, check <code>HKLM\Software\Policies\Microsoft\Windows\OneDrive\DisableFileSyncNGSC</code>; a value of 1 disables the sync client (ask your IT department).</li>
+    <li><strong>Look for a problem file.</strong> If the quits started after you added something big (a photo library, a VM image, a project with thousands of small files), try pausing or removing it from the synced folder.</li>
+    <li><strong>Read the crash logs.</strong> Mac: Console.app → Crash Reports / search “OneDrive”. Windows: Event Viewer → Windows Logs → Application.</li>
+    <li><strong>Disk space, file names, security software.</strong> Keep free space, avoid <code>&lt; &gt; : " | ? * /</code> in names, allow-list OneDrive in antivirus tools.</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2>FAQ</h2>
+  <details><summary>Is it safe? What does it access?</summary><p>It only asks the operating system whether a process named OneDrive is running and, if not, starts the OneDrive app. It does not read your files, does not need your password and does not send anything anywhere. The whole tool is about 100 lines of readable script; <a href="https://github.com/ali-han/onedrive-watchdog">read it on GitHub</a> before installing.</p></details>
+  <details><summary>Does it use battery or CPU?</summary><p>No measurable amount: one process check per minute.</p></details>
+  <details><summary>Will it fight me if I want OneDrive closed?</summary><p>Yes, within a minute, unless you create the pause file (see “Everyday use”). Deleting the file resumes watching.</p></details>
+  <details><summary>Does it work with OneDrive for Business / work or school accounts?</summary><p>Yes. Personal and business accounts are handled by the same OneDrive app, which is what the watchdog restarts.</p></details>
+  <details><summary>Is this made by Microsoft?</summary><p>No. It is an independent, community project and is not affiliated with or endorsed by Microsoft. OneDrive is a trademark of Microsoft Corporation.</p></details>
+  <details><summary>Can I use it for Dropbox, Google Drive or other apps?</summary><p>The idea is the same; change the app name and path in the script. Pull requests are welcome.</p></details>
+</section>
+
+<section id="tr" lang="tr">
+  <h2>Türkçe özet</h2>
+  <p><strong>Sorun:</strong> OneDrive, Mac'te ve Windows'ta hiçbir hata göstermeden kendi kendine kapanabiliyor. Bulut simgesi kayboluyor ve eşitleme sessizce duruyor. Microsoft tek bir neden açıklamadı. OneDrive'ı yeniden başlatan bir mekanizma da yok; ancak oturumu kapatıp açınca ya da bilgisayarı yeniden başlatınca geri geliyor.</p>
+  <p><strong>Çözüm:</strong> OneDrive Watchdog her 60 saniyede bir OneDrive'ın çalışıp çalışmadığına bakar. Kapanmışsa onu arka planda yeniden açar ve size bildirim gösterir. Yönetici yetkisi gerekmez ve dosyalarınıza dokunmaz.</p>
+  <ul>
+    <li><strong>Mac kurulumu:</strong> Terminal'i açın ve şu satırı yapıştırın: <code>curl -fsSL https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/macos/install.sh | zsh</code></li>
+    <li><strong>Windows kurulumu:</strong> Başlat menüsüne <em>PowerShell</em> yazıp açın ve şu satırı yapıştırın: <code>powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ali-han/onedrive-watchdog/main/windows/install.ps1 | iex"</code>. Komut kullanmak istemiyorsanız ZIP dosyasını indirin, <code>windows\install.cmd</code> dosyasına çift tıklayın.</li>
+    <li><strong>Sık kapanıyorsa sıfırlayın:</strong> Windows'ta <code>Win+R</code> tuşlarına basıp <code>%localappdata%\Microsoft\OneDrive\onedrive.exe /reset</code> yazın. Mac'te Uygulamalar → OneDrive → Paket İçeriğini Göster → Contents → Resources yolunu izleyip <code>ResetOneDriveAppStandalone.command</code> dosyasını açın. Dosyalarınız silinmez, ancak eşitleme baştan yapılır.</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <h2>Sources</h2>
+  <ul class="sources">
+    <li><a href="https://support.microsoft.com/en-us/office/reset-onedrive-34701e00-bf7b-42db-b960-84905399050c">Microsoft Support: Reset OneDrive</a> (official reset steps for Windows and Mac)</li>
+    <li><a href="https://learn.microsoft.com/en-us/answers/questions/5279283/onedrive-keeps-closing-unexpectedly-and-silently-o">Microsoft Q&amp;A: OneDrive keeps closing unexpectedly and silently on macOS</a> (Sonoma, Apple Silicon, standalone)</li>
+    <li><a href="https://learn.microsoft.com/en-us/answers/questions/5867739/onedrive-keeps-closing-unexpectedly-and-silently-o">Microsoft Q&amp;A: OneDrive keeps closing unexpectedly and silently on macOS Tahoe 26.4.1</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/answers/questions/5234202/onedrive-crashes-quits-on-macos-ventura-mbp-m1-pro">Microsoft Q&amp;A: OneDrive crashes/quits on macOS Ventura, MacBook Pro M1 Pro</a> (quits on sleep; a problem folder was the cause)</li>
+    <li><a href="https://learn.microsoft.com/en-au/answers/questions/6078426/onedrive-keeps-closing">Microsoft Q&amp;A: OneDrive keeps closing</a> (Windows, when moving files)</li>
+    <li><a href="https://learn.microsoft.com/en-ca/answers/questions/6056509/onedrive-keeps-quitting">Microsoft Q&amp;A: OneDrive keeps quitting</a> (Windows)</li>
+    <li><a href="https://techcommunity.microsoft.com/t5/OneDrive-for-Business/OneDrive-for-Mac-instance-linked-to-OD4B-silently-disappears-and/m-p/24639">Microsoft Tech Community: OneDrive for Mac instance silently disappears and must be restarted</a></li>
+    <li><a href="https://discussions.apple.com/thread/255313263">Apple Community: OneDrive app regularly quits unexpectedly</a></li>
+  </ul>
+  <p><small>Researched December 2026. Forum reports are individual experiences, not confirmed fixes.</small></p>
+</section>
+
+<footer>
+  <p>OneDrive Watchdog is free and open source (MIT license) · <a href="https://github.com/ali-han/onedrive-watchdog">github.com/ali-han/onedrive-watchdog</a> · Issues and improvements welcome.</p>
+  <p>Independent project, not affiliated with or endorsed by Microsoft. OneDrive is a trademark of Microsoft Corporation.</p>
+</footer>
+
+</main>
+<script>
+  // Tabs
+  const tabs = document.querySelectorAll('.tabs [role="tab"]');
+  function selectTab(tab) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach(t => t.addEventListener('click', () => selectTab(t)));
+  if (/Windows/i.test(navigator.userAgent)) selectTab(document.getElementById('t-win'));
+
+  // Copy buttons
+  document.querySelectorAll('.cmd button').forEach(b => b.addEventListener('click', async () => {
+    const text = b.previousElementSibling.textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Select & copy'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  }));
+</script>
+</body>
+</html>
